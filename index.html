@@ -19,6 +19,7 @@
     .card { background: #FFFFFF; border: 1px solid #E3D5C7; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1rem; }
     .soft { background: #F1E6DA; border-radius: 0.75rem; padding: 1rem; margin: 1rem 0; }
     .urgent { background: #FBEDE6; color: #7A2E1F; border: 1px solid #7A2E1F; border-radius: 0.75rem; padding: 1rem; margin: 1rem 0; font-weight: 600; }
+    #signed-out p { margin: 0 0 0.6rem; }
     .small { color: #6B5A50; font-size: 0.95rem; }
     .reading { font-size: 2.75rem; font-weight: 700; line-height: 1.2; margin: 0; }
     .reading span { font-size: 1.25rem; font-weight: 400; white-space: nowrap; }
@@ -70,8 +71,7 @@
       <p id="status" role="status"></p>
 
       <section id="signed-out" class="card" hidden>
-        <h2 tabindex="-1" data-text="tagline"></h2>
-        <p data-text="about"></p>
+        <p class="small" data-text="about"></p>
         <p class="small" data-text="aboutLimits"></p>
         <p id="sign-in-error" role="alert"></p>
         <a class="button" href="./launch.html" data-text="signIn"></a>
@@ -166,13 +166,12 @@
     var TEXT = {
       en: {
         appName: "Heart Check",
-        tagline: "Be ready for your next appointment.",
         about: "See your latest blood pressure, estimate your heart and stroke risk, and share your measurements with your healthcare provider.",
         aboutLimits: "It does not give a diagnosis or replace your healthcare provider.",
         signIn: "Sign in",
         signOut: "Sign out",
         signInError: "Sign-in did not work. Please try again.",
-        notice: "This is a student project that uses practice data. Please don't enter real health information.",
+        notice: "Demo version, for testing only. Please don't enter real health information.",
         loading: "Loading your information…",
         failed: "We couldn't load this information. Please try again.",
         tryAgain: "Try again",
@@ -267,13 +266,12 @@
       },
       fr: {
         appName: "Vérifiez votre cœur",
-        tagline: "Préparez votre prochain rendez-vous.",
         about: "Voyez votre plus récente mesure de tension artérielle, estimez votre risque de maladie du cœur et d'AVC, et partagez vos mesures avec votre professionnel de la santé.",
         aboutLimits: "L'application ne pose pas de diagnostic et ne remplace pas votre professionnel de la santé.",
         signIn: "Se connecter",
         signOut: "Se déconnecter",
         signInError: "La connexion n'a pas fonctionné. Veuillez réessayer.",
-        notice: "Ce projet étudiant utilise des données d'exercice. Veuillez ne pas entrer de vrais renseignements de santé.",
+        notice: "Version de démonstration, pour des tests seulement. Veuillez ne pas entrer de vrais renseignements de santé.",
         loading: "Chargement de vos renseignements…",
         failed: "Nous n'avons pas pu charger ces renseignements. Veuillez réessayer.",
         tryAgain: "Réessayer",
@@ -469,7 +467,8 @@
     function openScreen(name) {
       screenName = name;
       render();
-      byId(name).querySelector("h2").focus();
+      var title = byId(name).querySelector("h2");
+      if (title) title.focus();
       window.scrollTo(0, 0);
     }
 
