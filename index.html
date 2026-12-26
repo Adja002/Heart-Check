@@ -3,172 +3,897 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>Heart Check</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: 1rem; background: #FAF6F1; color: #3B302A; font-family: system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.55; }
+    .page { max-width: 36rem; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    h1 { font-size: 1.6rem; line-height: 1.25; margin: 0; }
+    h2 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 0.75rem; }
+    h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+    h2:focus { outline: none; }
+    .card { background: #FFFFFF; border: 1px solid #E3D5C7; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1rem; }
+    .soft { background: #F1E6DA; border-radius: 0.75rem; padding: 1rem; margin: 1rem 0; }
+    .urgent { background: #FBEDE6; color: #7A2E1F; border: 1px solid #7A2E1F; border-radius: 0.75rem; padding: 1rem; margin: 1rem 0; font-weight: 600; }
+    .small { color: #6B5A50; font-size: 0.95rem; }
+    .reading { font-size: 2.75rem; font-weight: 700; line-height: 1.2; margin: 0; }
+    .reading span { font-size: 1.25rem; font-weight: 400; white-space: nowrap; }
+    .result { font-size: 1.4rem; font-weight: 700; margin: 0 0 0.5rem; }
+    a { color: #7A5545; }
+    button, .button { display: block; width: 100%; min-height: 44px; margin: 0.75rem 0; padding: 0.65rem 1rem; border: 1px solid #7A5545; border-radius: 0.75rem; background: #7A5545; color: #FFFFFF; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+    button.plain { background: #FFFFFF; color: #7A5545; }
+    button:disabled { background: #F1E6DA; color: #6B5A50; border-color: #E3D5C7; cursor: default; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3B302A; outline-offset: 3px; }
+    .languages { display: flex; gap: 0.5rem; }
+    .languages button { width: auto; min-width: 44px; margin: 0; padding: 0.4rem 0.7rem; background: #FFFFFF; color: #7A5545; }
+    .languages button[aria-pressed="true"] { background: #7A5545; color: #FFFFFF; text-decoration: underline; }
+    fieldset { border: 1px solid #E3D5C7; border-radius: 0.75rem; margin: 1rem 0; padding: 0.75rem 1rem; min-width: 0; }
+    legend { float: left; width: 100%; padding: 0 0 0.3rem; font-weight: 600; }
+    legend + .choice { clear: left; }
+    .choice { display: inline-flex; align-items: center; min-height: 44px; margin-right: 2rem; cursor: pointer; }
+    .choice input { width: 1.3rem; height: 1.3rem; margin: 0 0.6rem 0 0; accent-color: #7A5545; }
+    ul { padding-left: 1.3rem; }
+    textarea { width: 100%; min-height: 6rem; padding: 0.6rem; border: 1px solid #6B5A50; border-radius: 0.5rem; color: inherit; font: inherit; }
+    #qr { display: inline-block; max-width: 100%; padding: 1rem; background: #FFFFFF; }
+    #qr img { max-width: 100%; height: auto; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>My summary</h1>
+  <!-- Text marked data-text is filled in by the TEXT object in the script. -->
+  <div class="page">
+    <header class="top">
+      <h1 data-text="appName">Heart Check</h1>
+      <div class="languages">
+        <button type="button" id="lang-en" lang="en" aria-label="EN, English">EN</button>
+        <button type="button" id="lang-fr" lang="fr" aria-label="FR, Français">FR</button>
+      </div>
+    </header>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
+    <main>
+      <p id="status" role="status"></p>
 
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+      <section id="signed-out" class="card" hidden>
+        <h2 tabindex="-1" data-text="tagline"></h2>
+        <p id="sign-in-error" role="alert"></p>
+        <a class="button" href="./launch.html" data-text="signIn"></a>
       </section>
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
-    </section>
+      <div id="problem" class="card" hidden>
+        <p data-text="failed"></p>
+        <button type="button" id="retry" class="plain" data-text="tryAgain"></button>
+      </div>
 
-    <p id="error" class="error" hidden></p>
-  </main>
+      <section id="home" hidden>
+        <div class="card">
+          <h2 id="hello" tabindex="-1"></h2>
+          <p id="identity"></p>
+        </div>
+        <div class="card">
+          <h2 data-text="question"></h2>
+          <button type="button" id="open-pressure" data-text="openPressure"></button>
+          <button type="button" id="open-risk" data-text="openRisk"></button>
+          <button type="button" id="open-share" data-text="openShare"></button>
+        </div>
+        <button type="button" id="sign-out" class="plain" data-text="signOut"></button>
+      </section>
+
+      <section id="pressure" class="card" hidden>
+        <h2 tabindex="-1" data-text="pressureTitle"></h2>
+        <div id="pressure-content"></div>
+        <button type="button" class="plain back" data-text="back"></button>
+      </section>
+
+      <section id="risk" class="card" hidden>
+        <h2 tabindex="-1" data-text="riskTitle"></h2>
+        <p data-text="riskIntro"></p>
+        <h3 data-text="fromRecord"></h3>
+        <ul id="risk-values"></ul>
+        <form id="risk-form" autocomplete="off" novalidate>
+          <fieldset>
+            <legend data-text="askHistory"></legend>
+            <label class="choice"><input type="radio" name="history" value="yes"><span data-text="yes"></span></label>
+            <label class="choice"><input type="radio" name="history" value="no"><span data-text="no"></span></label>
+          </fieldset>
+          <fieldset>
+            <legend data-text="askSmoke"></legend>
+            <label class="choice"><input type="radio" name="smoke" value="yes"><span data-text="yes"></span></label>
+            <label class="choice"><input type="radio" name="smoke" value="no"><span data-text="no"></span></label>
+          </fieldset>
+          <fieldset>
+            <legend data-text="askMedicine"></legend>
+            <label class="choice"><input type="radio" name="medicine" value="yes"><span data-text="yes"></span></label>
+            <label class="choice"><input type="radio" name="medicine" value="no"><span data-text="no"></span></label>
+          </fieldset>
+          <fieldset>
+            <legend data-text="askDiabetes"></legend>
+            <label class="choice"><input type="radio" name="diabetes" value="yes"><span data-text="yes"></span></label>
+            <label class="choice"><input type="radio" name="diabetes" value="no"><span data-text="no"></span></label>
+          </fieldset>
+          <button type="submit" data-text="seeEstimate"></button>
+        </form>
+        <div id="risk-result" role="status"></div>
+        <button type="button" class="plain back" data-text="back"></button>
+      </section>
+
+      <section id="share" class="card" hidden>
+        <h2 tabindex="-1" data-text="shareTitle"></h2>
+        <div id="share-content"></div>
+        <button type="button" id="create-qr" data-text="createQr"></button>
+        <p id="share-status" role="status"></p>
+        <div id="share-result" hidden>
+          <div id="qr" role="img"></div>
+          <p>
+            <label for="share-link" data-text="linkLabel"></label>
+            <textarea id="share-link" readonly></textarea>
+          </p>
+        </div>
+        <button type="button" class="plain back" data-text="back"></button>
+      </section>
+    </main>
+
+    <footer class="small"><p data-text="notice"></p></footer>
+  </div>
+
   <script>
+    // The sign-in library writes the patient ID and part of the access token to
+    // the browser console. This turns those messages off, for privacy.
+    console.debug = function () {};
+
+    // ------------------------------------------------------------------
+    // 1. ALL THE TEXT, IN BOTH LANGUAGES
+    // Words in {braces} are replaced by a value. \u00a0 is a space that
+    // keeps two things on the same line, as French needs before ":" and "%".
+    // ------------------------------------------------------------------
+    var TEXT = {
+      en: {
+        appName: "Heart Check",
+        tagline: "Be ready for your next appointment.",
+        signIn: "Sign in",
+        signOut: "Sign out",
+        signInError: "Sign-in did not work. Please try again.",
+        notice: "This is a student project that uses practice data. Please don't enter real health information.",
+        loading: "Loading your information…",
+        failed: "We couldn't load this information. Please try again.",
+        tryAgain: "Try again",
+        back: "Back",
+        yes: "Yes",
+        no: "No",
+        labelAndValue: "{label}: {value}",
+
+        hello: "Hello",
+        helloName: "Hello, {name}",
+        question: "What would you like to do?",
+        openPressure: "See my blood pressure",
+        openRisk: "Estimate my heart and stroke risk",
+        openShare: "Share with my provider",
+        notRecorded: "Not recorded",
+        notLoaded: "Could not be loaded",
+        oneYear: "{count} year",
+        years: "{count} years",
+        male: "Male",
+        female: "Female",
+        other: "Other",
+        unknown: "Unknown",
+        age: "Age",
+        sex: "Sex",
+        height: "Height",
+        weight: "Weight",
+        bmi: "BMI (compares weight with height)",
+        topNumber: "Top blood pressure number",
+        bloodPressure: "Blood pressure",
+
+        pressureTitle: "Your blood pressure",
+        takenOn: "Taken on {date}",
+        noDate: "Date not recorded",
+        above: "Your reading is at or above Canada's current cutoff of 130/80. One reading is not a diagnosis. Ask your doctor or pharmacist how to confirm it, for example by measuring at home.",
+        below: "Your reading is below Canada's current cutoff of 130/80.",
+        cutoffFor: "This cutoff is for adults aged 18 and older. It is not for people who are pregnant or trying to become pregnant.",
+        under18: "Canada's 130/80 cutoff is for adults aged 18 and older, so we can't compare this reading. Your doctor or pharmacist can explain what it means.",
+        oldCutoff: "Good to know: this reading was taken before Canada's cutoff changed in May 2025.",
+        readChange: "Read about the change.",
+        newTab: "(opens in a new tab)",
+        veryHigh: "This reading is very high. Contact a healthcare provider promptly. If you have chest pain, trouble breathing, weakness on one side or trouble speaking now, call 911.",
+        noReading: "We didn't find a complete blood pressure reading in your record. Your pharmacist or doctor can help you get one.",
+
+        riskTitle: "Your heart and stroke risk",
+        riskIntro: "Answer four short questions. Your answers stay on this page and are not saved.",
+        fromRecord: "From your record",
+        askHistory: "Have you ever had a heart attack, a stroke, or another heart or blood vessel disease?",
+        askSmoke: "Do you smoke now?",
+        askMedicine: "Do you take medicine for blood pressure?",
+        askDiabetes: "Has a healthcare provider told you that you have diabetes?",
+        seeEstimate: "See my estimate",
+        answerAll: "Please answer all four questions first.",
+        hasHistory: "This calculator is not made for people who already have heart or blood vessel disease. Please talk to your healthcare provider about your risk.",
+        ageOutside: "This calculator is only for ages 30 to 74, so we can't give an estimate.",
+        sexOutside: "This formula only has versions for male and female, so we can't give an estimate.",
+        ageMissing: "We didn't find your full birth date in your record, so we can't give an estimate.",
+        topMissing: "We didn't find your top blood pressure number in your record, so we can't give an estimate.",
+        bmiMissing: "We didn't find your BMI, or the height and weight to calculate it, in your record, so we can't give an estimate.",
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+        estimate: "{level}: about {number}% over 10 years",
+        estimateTiny: "{level}: less than 1% over 10 years",
+        estimateNote: "This is an estimate, not a diagnosis. It may be higher than your real risk. It can be a good way to start a conversation with your healthcare provider.",
+        estimateOld: "This estimate uses an old blood pressure reading, so it may not match your health today.",
+
+        shareTitle: "Share with your provider",
+        shareIntro: "This creates a QR code with your blood pressure, height and weight for your provider to scan. An encrypted copy is stored on a public demo server, so use practice data only.",
+        shareList: "What will be shared",
+        shareIdentity: "Your name, birth date and sex",
+        shareMissing: "What will not be shared",
+        notFound: "Not found in your record",
+        nothingToShare: "There is nothing to share, so we can't create a QR code.",
+        shareNoPatient: "We couldn't load your name and birth date, so we can't create a QR code.",
+        createQr: "Create my QR code",
+        creating: "Creating your QR code…",
+        qrReady: "Your provider can scan this code. You can also copy the link.",
+        qrFailed: "We couldn't create your QR code. Please try again.",
+        qrLabel: "QR code for your Heart Check summary",
+        linkLabel: "Link to your Heart Check summary"
+      },
+      fr: {
+        appName: "Vérifiez votre cœur",
+        tagline: "Connaissez votre tension artérielle. Préparez votre prochain rendez-vous.",
+        signIn: "Se connecter",
+        signOut: "Se déconnecter",
+        signInError: "La connexion n'a pas fonctionné. Veuillez réessayer.",
+        notice: "Ce projet étudiant utilise des données d'exercice. Veuillez ne pas entrer de vrais renseignements de santé.",
+        loading: "Chargement de vos renseignements…",
+        failed: "Nous n'avons pas pu charger ces renseignements. Veuillez réessayer.",
+        tryAgain: "Réessayer",
+        back: "Retour",
+        yes: "Oui",
+        no: "Non",
+        labelAndValue: "{label}\u00a0: {value}",
+
+        hello: "Bonjour",
+        helloName: "Bonjour, {name}",
+        question: "Que souhaitez-vous faire?",
+        openPressure: "Voir ma tension artérielle",
+        openRisk: "Estimer mon risque de maladie du cœur et d'AVC",
+        openShare: "Partager avec mon professionnel de la santé",
+        notRecorded: "Non inscrit au dossier",
+        notLoaded: "Chargement impossible",
+        oneYear: "{count} an",
+        years: "{count} ans",
+        male: "Homme",
+        female: "Femme",
+        other: "Autre",
+        unknown: "Inconnu",
+        age: "Âge",
+        sex: "Sexe",
+        height: "Taille",
+        weight: "Poids",
+        bmi: "IMC (compare le poids à la taille)",
+        topNumber: "Chiffre du haut de la tension artérielle",
+        bloodPressure: "Tension artérielle",
+
+        pressureTitle: "Votre tension artérielle",
+        takenOn: "Date de la mesure\u00a0: {date}",
+        noDate: "Date non inscrite au dossier",
+        above: "Votre mesure atteint ou dépasse le seuil canadien actuel (130/80). Une seule mesure n'est pas un diagnostic. Demandez à votre médecin ou pharmacien comment la confirmer, par exemple en mesurant votre tension à la maison.",
+        below: "Votre mesure est inférieure au seuil canadien actuel (130/80).",
+        cutoffFor: "Ce seuil s'applique aux adultes de 18 ans et plus. Il ne s'applique pas aux personnes enceintes ou qui essaient de le devenir.",
+        under18: "Le seuil canadien de 130/80 s'applique aux adultes de 18 ans et plus. Nous ne pouvons donc pas comparer cette mesure. Votre médecin ou votre pharmacien peut vous expliquer ce qu'elle signifie.",
+        oldCutoff: "Bon à savoir\u00a0: cette mesure a été prise avant le changement du seuil canadien en mai 2025.",
+        readChange: "Lire au sujet de ce changement (en anglais).",
+        newTab: "(s'ouvre dans un nouvel onglet)",
+        veryHigh: "Cette mesure est très élevée. Communiquez rapidement avec un professionnel de la santé. Si vous avez en ce moment une douleur à la poitrine, de la difficulté à respirer, une faiblesse d'un côté du corps ou de la difficulté à parler, appelez le 911.",
+        noReading: "Nous n'avons pas trouvé de mesure complète de la tension artérielle dans votre dossier. Votre pharmacien ou votre médecin peut vous aider à en obtenir une.",
+
+        riskTitle: "Votre risque de maladie du cœur et d'AVC",
+        riskIntro: "Répondez à quatre courtes questions. Vos réponses restent sur cette page et ne sont pas enregistrées.",
+        fromRecord: "Dans votre dossier",
+        askHistory: "Avez-vous déjà eu une crise cardiaque, un AVC ou une autre maladie du cœur ou des vaisseaux sanguins?",
+        askSmoke: "Fumez-vous actuellement?",
+        askMedicine: "Prenez-vous des médicaments pour la tension artérielle?",
+        askDiabetes: "Un professionnel de la santé vous a-t-il dit que vous avez le diabète?",
+        seeEstimate: "Voir mon estimation",
+        answerAll: "Veuillez d'abord répondre aux quatre questions.",
+        hasHistory: "Ce calculateur n'est pas conçu pour les personnes qui ont déjà une maladie du cœur ou des vaisseaux sanguins. Veuillez parler de votre risque avec votre professionnel de la santé.",
+        ageOutside: "Ce calculateur est réservé aux personnes de 30 à 74 ans. Nous ne pouvons donc pas donner d'estimation.",
+        sexOutside: "Cette formule existe seulement en version homme et en version femme. Nous ne pouvons donc pas donner d'estimation.",
+        ageMissing: "Nous n'avons pas trouvé votre date de naissance complète dans votre dossier. Nous ne pouvons donc pas donner d'estimation.",
+        topMissing: "Nous n'avons pas trouvé le chiffre du haut de votre tension artérielle dans votre dossier. Nous ne pouvons donc pas donner d'estimation.",
+        bmiMissing: "Nous n'avons pas trouvé votre IMC, ni la taille et le poids pour le calculer, dans votre dossier. Nous ne pouvons donc pas donner d'estimation.",
+        low: "Faible",
+        medium: "Moyen",
+        high: "Élevé",
+        estimate: "{level}\u00a0: environ {number}\u00a0% sur 10 ans",
+        estimateTiny: "{level}\u00a0: moins de 1\u00a0% sur 10 ans",
+        estimateNote: "Ceci est une estimation, pas un diagnostic. Elle peut être plus élevée que votre risque réel. Elle peut être une bonne façon d'amorcer une conversation avec votre professionnel de la santé.",
+        estimateOld: "Cette estimation utilise une ancienne mesure de la tension artérielle. Elle pourrait donc ne pas correspondre à votre santé d'aujourd'hui.",
+
+        shareTitle: "Partager avec votre professionnel de la santé",
+        shareIntro: "Ceci crée un code QR avec votre tension artérielle, votre taille et votre poids, que votre professionnel de la santé peut balayer. Une copie chiffrée est conservée sur un serveur public de démonstration. Utilisez donc seulement des données d'exercice.",
+        shareList: "Ce qui sera partagé",
+        shareIdentity: "Votre nom, votre date de naissance et votre sexe",
+        shareMissing: "Ce qui ne sera pas partagé",
+        notFound: "Introuvable dans votre dossier",
+        nothingToShare: "Il n'y a rien à partager. Nous ne pouvons donc pas créer de code QR.",
+        shareNoPatient: "Nous n'avons pas pu charger votre nom et votre date de naissance. Nous ne pouvons donc pas créer de code QR.",
+        createQr: "Créer mon code QR",
+        creating: "Création de votre code QR…",
+        qrReady: "Votre professionnel de la santé peut balayer ce code. Vous pouvez aussi copier le lien.",
+        qrFailed: "Nous n'avons pas pu créer votre code QR. Veuillez réessayer.",
+        qrLabel: "Code QR de votre sommaire Vérifiez votre cœur",
+        linkLabel: "Lien vers votre sommaire Vérifiez votre cœur"
+      }
+    };
+
+    // ------------------------------------------------------------------
+    // 2. FIXED VALUES: codes, units, cutoffs and the risk formula
+    // ------------------------------------------------------------------
+    var LOINC = "http://loinc.org";
+    var CUTOFF_CHANGE_DATE = "2025-05-26";
+    var CUTOFF_ARTICLE = "https://www.cmaj.ca/content/197/20/E549";
+
+    // For each kind of value: the units we accept, and the number to multiply
+    // by to get the unit we want. Any other unit is treated as missing.
+    var PRESSURE_UNITS = { "mm[Hg]": 1, "mmHg": 1, "mm Hg": 1 };
+    var HEIGHT_UNITS = { "cm": 1, "m": 100 };
+    var WEIGHT_UNITS = { "kg": 1, "g": 0.001 };
+    var BMI_UNITS = { "kg/m2": 1, "kg/m²": 1, "kg/m^2": 1 };
+
+    // What the app asks the FHIR server for: codes, and how to read the answer.
+    var REQUESTS = {
+      bloodPressure: { codes: ["85354-9", "55284-4"], read: readBloodPressure },
+      height: { codes: ["8302-2"], read: function (item) { return readMeasure(item, HEIGHT_UNITS); } },
+      weight: { codes: ["29463-7"], read: function (item) { return readMeasure(item, WEIGHT_UNITS); } },
+      bmi: { codes: ["39156-5"], read: function (item) { return readMeasure(item, BMI_UNITS); } }
+    };
+
+    // Framingham 10-year risk, office-based version with BMI.
+    // D'Agostino and others, Circulation 2008.
+    var RISK_FORMULA = {
+      male: { age: 3.11296, bmi: 0.79277, topNoMedicine: 1.85508, topWithMedicine: 1.92672, smoke: 0.70953, diabetes: 0.53160, constant: 23.9388, survival: 0.88431 },
+      female: { age: 2.72107, bmi: 0.51125, topNoMedicine: 2.81291, topWithMedicine: 2.88267, smoke: 0.61868, diabetes: 0.77763, constant: 26.0145, survival: 0.94833 }
+    };
+
+    // ------------------------------------------------------------------
+    // 3. WHAT THE APP REMEMBERS WHILE THE PAGE IS OPEN
+    // ------------------------------------------------------------------
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
 
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
+    // The language is the only thing this code saves, so it stays the same
+    // when the patient leaves to sign in and comes back. It is not health data.
+    var language = sessionStorage.getItem("heart-check-language") === "fr" ? "fr" : "en";
+    var client = null;
+    var screenName = "";
+    var loading = true;
+    var signInFailed = false;
+    var riskView = "";   // "", "incomplete" or "result"
+    var shareView = "";  // "", "working", "ready" or "failed"
+
+    // Each part has a status: "found", "missing" (nothing in the record)
+    // or "failed" (the request did not work). They are never mixed up.
+    var record = {};
+
+    // ------------------------------------------------------------------
+    // 4. START: finish sign-in, then load the data
+    // ------------------------------------------------------------------
+    connectButtons();
+    render();
+
+    // ready() finishes the sign-in and gives us a client that holds the
+    // access token. If nobody is signed in, we show the first screen.
+    Promise.resolve()
+      .then(function () { return FHIR.oauth2.ready(); })
+      .then(function (readyClient) {
+        if (!readyClient.patient.id) throw new Error("No patient was chosen");
+        client = readyClient;
+        return loadRecord();
+      })
+      .then(function () { openScreen("home"); })
+      .catch(function () {
+        loading = false;
+        signInFailed = cameBackFromAuth;
+        openScreen("signed-out");
       });
 
-    document.getElementById("sign-out").addEventListener("click", function (event) {
-      event.preventDefault();
+    // Links each button to what it does.
+    function connectButtons() {
+      byId("lang-en").addEventListener("click", function () { changeLanguage("en"); });
+      byId("lang-fr").addEventListener("click", function () { changeLanguage("fr"); });
+      byId("open-pressure").addEventListener("click", function () { openScreen("pressure"); });
+      byId("open-risk").addEventListener("click", function () { openScreen("risk"); });
+      byId("open-share").addEventListener("click", function () { openScreen("share"); });
+      document.querySelectorAll(".back").forEach(function (button) {
+        button.addEventListener("click", function () { openScreen("home"); });
+      });
+      byId("retry").addEventListener("click", retry);
+      byId("sign-out").addEventListener("click", signOut);
+      byId("create-qr").addEventListener("click", createQrCode);
+      byId("risk-form").addEventListener("submit", showEstimate);
+      // If an answer changes, hide the old result because it no longer matches.
+      byId("risk-form").addEventListener("change", function () {
+        riskView = "";
+        renderRisk();
+      });
+      // If the browser brings back an old copy of this page (Back button),
+      // load it again so nothing from before sign-out is shown.
+      window.addEventListener("pageshow", function (event) {
+        if (event.persisted) location.reload();
+      });
+    }
+
+    // Shows one section, hides the others, and moves the keyboard to its title.
+    function openScreen(name) {
+      screenName = name;
+      render();
+      byId(name).querySelector("h2").focus();
+      window.scrollTo(0, 0);
+    }
+
+    // Changes the language of the page. The answers and sign-in stay as they are.
+    function changeLanguage(newLanguage) {
+      language = newLanguage;
+      sessionStorage.setItem("heart-check-language", language);
+      render();
+    }
+
+    // Forgets the answers, the patient's data and the sign-in, then restarts.
+    function signOut() {
+      byId("risk-form").reset();
+      record = {};
+      client = null;
+      clearQrCode();
       sessionStorage.clear();
+      sessionStorage.setItem("heart-check-language", language);
       location.href = "./";
-    });
+    }
 
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
+    // Asks again, only for the parts that failed before.
+    function retry() {
+      riskView = "";
+      clearQrCode();
+      loadRecord().then(function () { openScreen(screenName); });
+    }
+
+    // ------------------------------------------------------------------
+    // 5. FHIR REQUESTS (read only)
+    // ------------------------------------------------------------------
+
+    // Loads the Patient and the four Observations, each with its own request.
+    // One failed request does not stop the others.
+    function loadRecord() {
+      loading = true;
+      render();
+      var names = ["patient"].concat(Object.keys(REQUESTS)).filter(function (name) {
+        return !record[name] || record[name].status === "failed";
       });
-    });
+      return Promise.all(names.map(function (name) {
+        var request = name === "patient" ? client.patient.read() : requestLatest(REQUESTS[name]);
+        return request
+          .then(function (data) { record[name] = { status: data ? "found" : "missing", data: data }; })
+          .catch(function () { record[name] = { status: "failed", data: null }; });
+      })).then(function () { loading = false; });
+    }
 
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
+    // Asks for one kind of Observation by its LOINC code, newest first.
+    // Gives back the newest one we can use, or null if there is none.
+    // This is also the blood pressure request.
+    function requestLatest(wanted) {
+      var codes = wanted.codes.map(function (code) { return LOINC + "|" + code; }).join(",");
+      var url = "Observation?patient=" + encodeURIComponent(client.patient.id)
+        + "&code=" + encodeURIComponent(codes)
+        + "&_sort=-date&_count=50";
+      return client.request(url).then(function (bundle) {
+        var readings = ((bundle && bundle.entry) || [])
+          .map(function (entry) { return entry.resource; })
+          .filter(function (item) {
+            return item && item.resourceType === "Observation"
+              && item.status !== "entered-in-error" && item.status !== "cancelled";
+          })
+          .map(wanted.read)
+          .filter(Boolean);
+        readings.sort(newestFirst);
+        return readings[0] || null;
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
+    // Reads both blood pressure numbers from the SAME Observation.
+    // If one number is missing, the reading is not complete, so it gives null.
+    function readBloodPressure(item) {
+      var top = readNumber(findComponent(item, "8480-6"), PRESSURE_UNITS);
+      var bottom = readNumber(findComponent(item, "8462-4"), PRESSURE_UNITS);
+      if (top === null || bottom === null) return null;
+      return { top: top, bottom: bottom, date: readDate(item), resource: item };
     }
 
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+    // Reads an Observation that has one number, such as height or weight.
+    function readMeasure(item, units) {
+      var value = readNumber(item, units);
+      return value === null ? null : { value: value, date: readDate(item), resource: item };
     }
 
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
+    // Finds one part of a blood pressure Observation by its LOINC code.
+    function findComponent(item, code) {
+      return (item.component || []).filter(function (part) {
+        return ((part.code && part.code.coding) || []).some(function (coding) {
+          return coding.system === LOINC && coding.code === code;
+        });
+      })[0];
+    }
+
+    // Reads a number and checks its unit. Gives null if the number is missing,
+    // is not exact (such as "less than 90"), or has a unit we do not accept.
+    function readNumber(source, units) {
+      var quantity = source && source.valueQuantity;
+      if (!quantity || typeof quantity.value !== "number" || quantity.value <= 0 || quantity.comparator) return null;
+      var unit = quantity.code || quantity.unit;
+      return Object.prototype.hasOwnProperty.call(units, unit) ? quantity.value * units[unit] : null;
+    }
+
+    // Finds the date the reading was taken. Gives "" if there is none.
+    function readDate(item) {
+      return item.effectiveDateTime || (item.effectivePeriod && item.effectivePeriod.start) || "";
+    }
+
+    // Used to sort readings: the newest is first, and no date is last.
+    function newestFirst(a, b) {
+      return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
+    }
+
+    // ------------------------------------------------------------------
+    // 6. HEALTH RULES AND CALCULATIONS
+    // ------------------------------------------------------------------
+
+    // True if the top number is 130 or more OR the bottom number is 80 or more.
+    function isAtOrAbove(reading) {
+      return reading.top >= 130 || reading.bottom >= 80;
+    }
+
+    // True if the top number is 180 or more OR the bottom number is 110 or more.
+    function isVeryHigh(reading) {
+      return reading.top >= 180 || reading.bottom >= 110;
+    }
+
+    // True if the date is before the given day. A date can be incomplete, such
+    // as "2025" or "2025-05". Then we use its last day, to say it only if sure.
+    function isBefore(date, day) {
+      if (!date) return false;
+      var lastDay = date.slice(0, 10);
+      if (lastDay.length === 4) lastDay += "-12-31";
+      if (lastDay.length === 7) lastDay += "-31";
+      return lastDay < day;
+    }
+
+    // Gives the day one year ago, written like "2025-01-31".
+    function oneYearAgo() {
+      var today = new Date();
+      return (today.getFullYear() - 1)
+        + "-" + String(today.getMonth() + 1).padStart(2, "0")
+        + "-" + String(today.getDate()).padStart(2, "0");
+    }
+
+    // Calculates the age today. Gives null if the full birth date is not known.
+    function getAge() {
+      var birthDate = (record.patient.data && record.patient.data.birthDate) || "";
+      var parts = birthDate.split("-").map(Number);
+      if (parts.length !== 3) return null;
+      var today = new Date();
+      var age = today.getFullYear() - parts[0];
+      var month = today.getMonth() + 1;
+      if (month < parts[1] || (month === parts[1] && today.getDate() < parts[2])) age -= 1;
+      return age;
+    }
+
+    // Gets the BMI: weight (kg) divided by height (m) squared. If height or
+    // weight is missing, it uses the BMI in the record. "recorded" says which.
+    function getBmi() {
+      if (record.height.data && record.weight.data) {
+        var metres = record.height.data.value / 100;
+        return { status: "found", value: record.weight.data.value / (metres * metres), recorded: false };
+      }
+      if (record.bmi.data) return { status: "found", value: record.bmi.data.value, recorded: true };
+      var failed = [record.height, record.weight, record.bmi].some(function (part) { return part.status === "failed"; });
+      return { status: failed ? "failed" : "missing", value: null, recorded: false };
+    }
+
+    // The Framingham formula. Gives the 10-year risk as a percent, not rounded.
+    // Math.log is the natural logarithm. Math.pow means "to the power of".
+    function calculateRisk(person) {
+      var formula = RISK_FORMULA[person.sex];
+      var sum = formula.age * Math.log(person.age)
+        + formula.bmi * Math.log(person.bmi)
+        + (person.medicine ? formula.topWithMedicine : formula.topNoMedicine) * Math.log(person.top)
+        + formula.smoke * (person.smoke ? 1 : 0)
+        + formula.diabetes * (person.diabetes ? 1 : 0);
+      return 100 * (1 - Math.pow(formula.survival, Math.exp(sum - formula.constant)));
+    }
+
+    // Chooses the level from the percent.
+    function getRiskLevel(percent) {
+      if (percent < 10) return "low";
+      if (percent < 20) return "medium";
+      return "high";
+    }
+
+    // Rounds the percent for the page. If the whole number would not match the
+    // level (19.7 is Medium, but 20 is High), it keeps one decimal place.
+    function roundRisk(percent) {
+      var whole = Math.round(percent);
+      if (getRiskLevel(whole) === getRiskLevel(percent)) return whole;
+      return Math.min(Math.round(percent * 10) / 10, whole - 0.1);
+    }
+
+    // Lists every reason why we cannot give a score. An empty list means we can.
+    function getRiskProblems(answers) {
+      if (answers.history) return [t("hasHistory")];
+      var problems = [];
+      var age = getAge();
+      var bmi = getBmi();
+      if (record.patient.status === "failed") {
+        problems.push(labelled("age", t("failed")), labelled("sex", t("failed")));
+      } else {
+        if (age === null) problems.push(t("ageMissing"));
+        else if (age < 30 || age > 74) problems.push(t("ageOutside"));
+        if (!RISK_FORMULA[record.patient.data.gender]) problems.push(t("sexOutside"));
+      }
+      if (record.bloodPressure.status === "failed") problems.push(labelled("topNumber", t("failed")));
+      if (record.bloodPressure.status === "missing") problems.push(t("topMissing"));
+      if (bmi.status === "failed") problems.push(labelled("bmi", t("failed")));
+      if (bmi.status === "missing") problems.push(t("bmiMissing"));
+      return problems;
+    }
+
+    // Reads the four answers from the page. Gives null if one is not answered.
+    function readAnswers() {
+      var form = byId("risk-form").elements;
+      var answers = {};
+      var complete = ["history", "smoke", "medicine", "diabetes"].every(function (name) {
+        answers[name] = form[name].value === "yes";
+        return form[name].value !== "";
+      });
+      return complete ? answers : null;
+    }
+
+    // Runs when the patient presses "See my estimate".
+    function showEstimate(event) {
+      event.preventDefault();
+      riskView = readAnswers() ? "result" : "incomplete";
+      renderRisk();
+    }
+
+    // ------------------------------------------------------------------
+    // 7. PUTTING THINGS ON THE PAGE
+    // ------------------------------------------------------------------
+
+    // Draws the whole page again from what the app remembers.
+    function render() {
+      document.documentElement.lang = language;
+      document.title = t("appName");
+      byId("lang-en").setAttribute("aria-pressed", String(language === "en"));
+      byId("lang-fr").setAttribute("aria-pressed", String(language === "fr"));
+      document.querySelectorAll("[data-text]").forEach(function (node) {
+        node.textContent = t(node.getAttribute("data-text"));
+      });
+
+      ["signed-out", "home", "pressure", "risk", "share"].forEach(function (name) {
+        byId(name).hidden = loading || name !== screenName;
+      });
+      byId("status").textContent = loading ? t("loading") : "";
+      byId("sign-in-error").textContent = signInFailed ? t("signInError") : "";
+      byId("problem").hidden = loading || !hasFailedPart();
+      byId("retry").disabled = shareView === "working";
+      if (loading || !client) return;
+
+      renderHome();
+      renderPressure();
+      renderRisk();
+      renderShare();
+    }
+
+    // True if a request failed for something used on the open section.
+    function hasFailedPart() {
+      var used = {
+        home: ["patient", "height", "weight"],
+        pressure: ["bloodPressure"],
+        risk: ["patient", "bloodPressure", "height", "weight", "bmi"],
+        share: ["patient", "bloodPressure", "height", "weight", "bmi"]
+      }[screenName] || [];
+      return used.some(function (name) { return record[name] && record[name].status === "failed"; });
+    }
+
+    // Draws the greeting and the short line about the patient.
+    function renderHome() {
+      var firstName = getFirstName();
+      byId("hello").textContent = firstName ? t("helloName", { name: firstName }) : t("hello");
+      byId("identity").textContent = [
+        shortValue("age", ageText()),
+        shortValue("sex", sexText()),
+        shortValue("height", measureText(record.height, "cm")),
+        shortValue("weight", measureText(record.weight, "kg"))
+      ].join(" | ");
+    }
+
+    // Draws the blood pressure section: reading, date, message and flags.
+    // The 130/80 cutoff is only for adults, so under 18 there is no comparison.
+    function renderPressure() {
+      var box = byId("pressure-content");
+      var part = record.bloodPressure;
+      box.textContent = "";
+      // If the request failed, the "Try again" box already shows the message.
+      if (part.status === "failed") return;
+      if (part.status === "missing") {
+        addText(box, "p", t("noReading"));
         return;
       }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
+      var reading = part.data;
+      var line = addText(box, "p", pressureNumbers(reading) + " ", "reading");
+      addText(line, "span", "mm Hg");
+      addText(box, "p", dateText(reading.date), "small");
+      var age = getAge();
+      var under18 = age !== null && age < 18;
+      if (under18) addText(box, "p", t("under18"));
+      else addText(box, "p", t(isAtOrAbove(reading) ? "above" : "below"));
+      if (isVeryHigh(reading)) addText(box, "p", t("veryHigh"), "urgent");
+      if (under18) return;
+      addText(box, "p", t("cutoffFor"), "small");
+      if (isBefore(reading.date, CUTOFF_CHANGE_DATE)) {
+        var flag = addText(box, "p", t("oldCutoff") + " ", "soft");
+        var link = addText(flag, "a", t("readChange") + " " + t("newTab"));
+        link.href = CUTOFF_ARTICLE;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+    }
+
+    // Draws the values from the record, then the estimate or the reason for none.
+    function renderRisk() {
+      var list = byId("risk-values");
+      var pressure = record.bloodPressure;
+      var bmi = getBmi();
+      list.textContent = "";
+      addText(list, "li", labelled("age", ageText() || t("notRecorded")));
+      addText(list, "li", labelled("sex", sexText() || t("notRecorded")));
+      addText(list, "li", labelled("topNumber", pressure.data
+        ? formatNumber(pressure.data.top) + "\u00a0mm\u00a0Hg. " + dateText(pressure.data.date)
+        : missingText(pressure.status)));
+      addText(list, "li", labelled("bmi", bmi.status === "found"
+        ? formatNumber(bmi.value) + " kg/m²"
+        : missingText(bmi.status)));
+
+      var box = byId("risk-result");
+      box.textContent = "";
+      box.className = riskView ? "soft" : "";
+      if (riskView === "incomplete") addText(box, "p", t("answerAll"));
+      if (riskView !== "result") return;
+
+      var answers = readAnswers();
+      var problems = getRiskProblems(answers);
+      if (problems.length) {
+        problems.forEach(function (problem) { addText(box, "p", problem); });
+        return;
+      }
+      var percent = calculateRisk({
+        sex: record.patient.data.gender,
+        age: getAge(),
+        bmi: bmi.value,
+        top: pressure.data.top,
+        medicine: answers.medicine,
+        smoke: answers.smoke,
+        diabetes: answers.diabetes
+      });
+      var rounded = roundRisk(percent);
+      addText(box, "p", t(rounded === 0 ? "estimateTiny" : "estimate", {
+        level: t(getRiskLevel(percent)),
+        number: formatNumber(rounded)
+      }), "result");
+      addText(box, "p", t("estimateNote"));
+      if (isBefore(pressure.data.date, oneYearAgo())) addText(box, "p", t("estimateOld"));
+    }
+
+    // Draws the sharing section: what is shared, what is missing, and the code.
+    function renderShare() {
+      var box = byId("share-content");
+      var shared = getSharedParts();
+      var canShare = shared.length > 0 && record.patient.status === "found";
+      box.textContent = "";
+
+      if (canShare) {
+        addText(box, "p", t("shareIntro"));
+        addText(box, "h3", t("shareList"));
+        var sharedList = addText(box, "ul", "");
+        addText(sharedList, "li", t("shareIdentity"));
+        shared.forEach(function (name) {
+          addText(sharedList, "li", labelled(name, sharedValue(name)));
+        });
+      } else {
+        addText(box, "p", t(shared.length ? "shareNoPatient" : "nothingToShare"));
+      }
+
+      var absent = ["bloodPressure", "height", "weight"].filter(function (name) { return !record[name].data; });
+      if (absent.length) {
+        addText(box, "h3", t("shareMissing"));
+        var absentList = addText(box, "ul", "");
+        absent.forEach(function (name) {
+          addText(absentList, "li", labelled(name, missingText(record[name].status)));
+        });
+      }
+
+      byId("create-qr").hidden = !canShare || shareView === "ready";
+      byId("create-qr").disabled = shareView === "working";
+      byId("share-status").textContent = {
+        working: t("creating"),
+        ready: t("qrReady"),
+        failed: t("qrFailed")
+      }[shareView] || "";
+      byId("share-result").hidden = shareView !== "ready";
+      byId("qr").setAttribute("aria-label", t("qrLabel"));
+    }
+
+    // Writes one shared value with its unit and date.
+    function sharedValue(name) {
+      var data = record[name].data;
+      var value = {
+        bloodPressure: function () { return pressureNumbers(data) + "\u00a0mm\u00a0Hg"; },
+        height: function () { return formatNumber(data.value) + " cm"; },
+        weight: function () { return formatNumber(data.value) + " kg"; },
+        bmi: function () { return formatNumber(data.value) + " kg/m²"; }
+      }[name]();
+      return value + ". " + dateText(data.date);
+    }
+
+    // ------------------------------------------------------------------
+    // 8. SHARING: small FHIR summary, encryption, SMART Health Link, QR code
+    // ------------------------------------------------------------------
+
+    // Lists the Observations to share. BMI is shared only if the recorded BMI
+    // was used because height or weight is missing.
+    function getSharedParts() {
+      return ["bloodPressure", "height", "weight", "bmi"].filter(function (name) {
+        return record[name].data && (name !== "bmi" || getBmi().recorded);
       });
     }
 
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Spec:
+    // Runs when the patient presses "Create my QR code".
+    function createQrCode() {
+      shareView = "working";
+      render();
+      Promise.resolve()
+        .then(function () { return createHealthLink(buildSummary()); })
+        .then(function (link) {
+          byId("share-link").value = link;
+          drawQr(link);
+          shareView = "ready";
+        })
+        .catch(function () { shareView = "failed"; })
+        .then(function () { if (client) render(); });
+    }
+
+    // Removes the QR code and its link from the page.
+    function clearQrCode() {
+      shareView = "";
+      byId("qr").textContent = "";
+      byId("share-link").value = "";
+    }
+
+    // Encrypts the summary in the browser, stores the encrypted copy on the
+    // public demo server, and gives back a SMART Health Link. The key is only in
+    // the link. The server never gets it. Spec:
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
+    async function createHealthLink(summary) {
       var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
       var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
+      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(summary)))
         .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
         .encrypt(keyBytes);
 
-      status.textContent = "Hosting the encrypted file…";
       var created = await fetch("https://api.vaxx.link/api/shl", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: "{}"
       });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
+      if (!created.ok) throw new Error("Could not create the link");
       var shl = await created.json();
       var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
         method: "POST",
@@ -178,134 +903,84 @@
         },
         body: token
       });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
+      if (!uploaded.ok) throw new Error("Could not store the encrypted summary");
 
       var payload = {
         url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
+        key: base64url(keyBytes),
+        label: "Heart Check summary"
       };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
+      return "https://viewer.tcpdev.org/shlink.html#shlink:/" + base64url(JSON.stringify(payload));
     }
 
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
+    // Draws the QR code for the link.
+    function drawQr(link) {
+      var holder = byId("qr");
       holder.textContent = "";
       new QRCode(holder, {
-        text: text,
+        text: link,
         width: 240,
         height: 240,
         correctLevel: QRCode.CorrectLevel.L
       });
+      // The library adds its own English text. We remove it and use our label.
+      holder.removeAttribute("title");
+      holder.querySelectorAll("img").forEach(function (image) { image.alt = ""; });
     }
 
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
+    // Builds the FHIR document to share: a Composition (the cover page), the
+    // Patient, and the Observations used on the page. No answers, no estimate.
+    function buildSummary() {
+      var now = new Date().toISOString();
+      var patient = makeEntry(copyFields(record.patient.data, ["resourceType", "id", "name", "gender", "birthDate"]));
+      var observations = getSharedParts().map(function (name) {
+        var copy = copyFields(record[name].data.resource, [
+          "resourceType", "id", "status", "category", "code",
+          "effectiveDateTime", "effectivePeriod", "valueQuantity", "component"
+        ]);
+        copy.subject = { reference: patient.fullUrl };
+        return makeEntry(copy);
+      });
+      var composition = makeEntry({
         resourceType: "Composition",
+        id: crypto.randomUUID(),
         status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
+        type: { text: "Heart Check summary" },
+        subject: { reference: patient.fullUrl },
+        date: now,
+        author: [{ display: "Heart Check" }],
+        title: "Heart Check summary",
+        section: [{
+          title: "Vital signs",
+          code: { coding: [{ system: LOINC, code: "8716-3", display: "Vital signs" }] },
+          entry: observations.map(function (item) { return { reference: item.fullUrl }; })
+        }]
+      });
       return {
         resourceType: "Bundle",
+        identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
         type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
+        timestamp: now,
+        entry: [composition, patient].concat(observations)
       };
     }
 
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
+    // Copies only the listed fields, so extra details such as the address,
+    // phone number or ID numbers are not shared.
+    function copyFields(resource, fields) {
+      var copy = {};
+      fields.forEach(function (field) {
+        if (resource[field] !== undefined) copy[field] = resource[field];
+      });
+      return copy;
     }
 
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
-      }
-      return section;
+    // Puts a resource in the document with its own unique address.
+    function makeEntry(resource) {
+      return { fullUrl: "urn:uuid:" + crypto.randomUUID(), resource: resource };
     }
 
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
+    // Changes text or bytes to base64url, the format used inside the link.
     function base64url(value) {
       var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       var binary = "";
@@ -313,10 +988,97 @@
       return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
+    // ------------------------------------------------------------------
+    // 9. SMALL HELPERS
+    // ------------------------------------------------------------------
+
+    // Finds one element on the page by its id.
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    // Gets a text in the current language and fills in its {braces}.
+    function t(key, values) {
+      return Object.keys(values || {}).reduce(function (text, name) {
+        return text.split("{" + name + "}").join(values[name]);
+      }, TEXT[language][key]);
+    }
+
+    // Writes a label and a value, for example "Height: 176 cm".
+    function labelled(key, value) {
+      return t("labelAndValue", { label: t(key), value: value });
+    }
+
+    // Adds an element with text to the page. textContent keeps it safe.
+    function addText(parent, tag, text, className) {
+      var node = document.createElement(tag);
+      node.textContent = text;
+      if (className) node.className = className;
+      parent.appendChild(node);
+      return node;
+    }
+
+    // Shows a value alone, or with its label if it is not recorded or not loaded.
+    function shortValue(key, text) {
+      if (!text) return labelled(key, t("notRecorded"));
+      return text === t("notLoaded") ? labelled(key, text) : text;
+    }
+
+    // Says why a value is absent: the request failed, or nothing was found.
+    function missingText(status) {
+      return t(status === "failed" ? "notLoaded" : "notFound");
+    }
+
+    // Writes the age, for example "70 years". Gives "" if it is not recorded.
+    function ageText() {
+      if (record.patient.status === "failed") return t("notLoaded");
+      var age = getAge();
+      if (age === null) return "";
+      // English says "0 years" but French says "0 an".
+      return t(age === 1 || (age === 0 && language === "fr") ? "oneYear" : "years", { count: age });
+    }
+
+    // Writes the sex from the record. Gives "" if it is not recorded.
+    function sexText() {
+      if (record.patient.status === "failed") return t("notLoaded");
+      var gender = record.patient.data.gender;
+      return ["male", "female", "other", "unknown"].indexOf(gender) >= 0 ? t(gender) : "";
+    }
+
+    // Writes a height or weight as a whole number with its unit.
+    function measureText(part, unit) {
+      if (part.status === "failed") return t("notLoaded");
+      return part.data ? Math.round(part.data.value) + " " + unit : "";
+    }
+
+    // Finds the patient's first name. Gives "" if there is none.
+    function getFirstName() {
+      var names = (record.patient.data && record.patient.data.name) || [];
+      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
+      return (name && name.given && name.given[0]) || "";
+    }
+
+    // Writes the two blood pressure numbers, for example "134/84".
+    function pressureNumbers(reading) {
+      return formatNumber(reading.top) + "/" + formatNumber(reading.bottom);
+    }
+
+    // Writes a number with at most one decimal place. It cuts the extra
+    // decimals and does not round up, so 129.96 is never shown as 130.
+    function formatNumber(value) {
+      var cut = Math.floor(value * 10 + 0.000001) / 10;
+      return new Intl.NumberFormat(language + "-CA", { maximumFractionDigits: 1 }).format(cut);
+    }
+
+    // Writes the date of a reading in the current language. It uses the day
+    // written in the record. A date can be only a year, or a year and a month.
+    function dateText(date) {
+      if (!date) return t("noDate");
+      var day = date.slice(0, 10);
+      var options = { timeZone: "UTC", year: "numeric" };
+      if (day.length >= 7) options.month = "long";
+      if (day.length === 10) options.day = "numeric";
+      return t("takenOn", { date: new Intl.DateTimeFormat(language + "-CA", options).format(new Date(day)) });
     }
   </script>
 </body>
