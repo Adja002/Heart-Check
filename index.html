@@ -23,6 +23,18 @@
     .reading { font-size: 2.75rem; font-weight: 700; line-height: 1.2; margin: 0; }
     .reading span { font-size: 1.25rem; font-weight: 400; white-space: nowrap; }
     .result { font-size: 1.4rem; font-weight: 700; margin: 0 0 0.5rem; }
+    .facts { list-style: none; margin: 0; padding: 0; }
+    .facts li { padding: 0.2rem 0; }
+    .scale { margin: 1.25rem 0; }
+    .scale-you { position: relative; width: max-content; font-weight: 700; }
+    .scale-arrow { position: relative; width: 0; margin-left: -8px; border: 8px solid transparent; border-top-color: #3B302A; border-bottom: 0; }
+    .scale-track { padding: 0 8px; }
+    .scale-row { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 2px; }
+    .scale-bar { height: 16px; border: 1px solid #7A5545; }
+    .scale-low { background: #FFFFFF; }
+    .scale-medium { background: #C9AC9B; }
+    .scale-high { background: #7A5545; }
+    .scale-label { font-size: 0.8rem; line-height: 1.35; padding-top: 0.3rem; }
     a { color: #7A5545; }
     button, .button { display: block; width: 100%; min-height: 44px; margin: 0.75rem 0; padding: 0.65rem 1rem; border: 1px solid #7A5545; border-radius: 0.75rem; background: #7A5545; color: #FFFFFF; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
     button.plain { background: #FFFFFF; color: #7A5545; }
@@ -58,6 +70,13 @@
 
       <section id="signed-out" class="card" hidden>
         <h2 tabindex="-1" data-text="tagline"></h2>
+        <p data-text="aboutIntro"></p>
+        <ul>
+          <li data-text="aboutPressure"></li>
+          <li data-text="aboutRisk"></li>
+          <li data-text="aboutShare"></li>
+        </ul>
+        <p class="small" data-text="aboutLimits"></p>
         <p id="sign-in-error" role="alert"></p>
         <a class="button" href="./launch.html" data-text="signIn"></a>
       </section>
@@ -70,7 +89,7 @@
       <section id="home" hidden>
         <div class="card">
           <h2 id="hello" tabindex="-1"></h2>
-          <p id="identity"></p>
+          <ul id="identity" class="facts"></ul>
         </div>
         <div class="card">
           <h2 data-text="question"></h2>
@@ -152,6 +171,11 @@
       en: {
         appName: "Heart Check",
         tagline: "Be ready for your next appointment.",
+        aboutIntro: "Heart Check helps adults in Canada prepare to talk to their healthcare provider. After you sign in, you can:",
+        aboutPressure: "See your latest blood pressure and compare it with Canada's 2025 cutoff",
+        aboutRisk: "Estimate your heart and stroke risk over 10 years, if you are 30 to 74",
+        aboutShare: "Share a short summary with your provider, using a QR code",
+        aboutLimits: "Heart Check does not diagnose, recommend treatment or replace a healthcare provider.",
         signIn: "Sign in",
         signOut: "Sign out",
         signInError: "Sign-in did not work. Please try again.",
@@ -178,6 +202,7 @@
         female: "Female",
         other: "Other",
         unknown: "Unknown",
+        name: "Name",
         age: "Age",
         sex: "Sex",
         height: "Height",
@@ -217,8 +242,18 @@
         low: "Low",
         medium: "Medium",
         high: "High",
-        estimate: "{level}: about {number}% over 10 years",
-        estimateTiny: "{level}: less than 1% over 10 years",
+        estimate: "{level}: {amount} over 10 years",
+        aboutPercent: "about {number}%",
+        underOnePercent: "less than 1%",
+        you: "You: {amount}",
+        lowRange: "under 10%",
+        mediumRange: "10–20%",
+        highRange: "20%+",
+        scaleLabel: "Scale from low to high. You are here: {result}",
+        whyTitle: "Why this number?",
+        whyText: "It does not come only from your four answers. The formula also uses your age, sex, top blood pressure number and BMI. Even if you answer No to every question, these can make the number higher.",
+        whyAge: "Age counts a lot. With the same answers and the same other values, the result at age {age} would be {amount}.",
+        confirm: "Please confirm your risk with your healthcare provider.",
         estimateNote: "This is an estimate, not a diagnosis. It may be higher than your real risk. It can be a good way to start a conversation with your healthcare provider.",
         estimateOld: "This estimate uses an old blood pressure reading, so it may not match your health today.",
 
@@ -239,7 +274,12 @@
       },
       fr: {
         appName: "Vérifiez votre cœur",
-        tagline: "Connaissez votre tension artérielle. Préparez votre prochain rendez-vous.",
+        tagline: "Préparez votre prochain rendez-vous.",
+        aboutIntro: "Vérifiez votre cœur aide les adultes au Canada à se préparer à parler à leur professionnel de la santé. Après la connexion, vous pouvez\u00a0:",
+        aboutPressure: "Voir votre plus récente mesure de tension artérielle et la comparer au seuil canadien de 2025",
+        aboutRisk: "Estimer votre risque de maladie du cœur et d'AVC sur 10 ans, si vous avez de 30 à 74 ans",
+        aboutShare: "Partager un court sommaire avec votre professionnel de la santé, à l'aide d'un code QR",
+        aboutLimits: "Vérifiez votre cœur ne pose pas de diagnostic, ne recommande pas de traitement et ne remplace pas un professionnel de la santé.",
         signIn: "Se connecter",
         signOut: "Se déconnecter",
         signInError: "La connexion n'a pas fonctionné. Veuillez réessayer.",
@@ -266,6 +306,7 @@
         female: "Femme",
         other: "Autre",
         unknown: "Inconnu",
+        name: "Nom",
         age: "Âge",
         sex: "Sexe",
         height: "Taille",
@@ -305,8 +346,18 @@
         low: "Faible",
         medium: "Moyen",
         high: "Élevé",
-        estimate: "{level}\u00a0: environ {number}\u00a0% sur 10 ans",
-        estimateTiny: "{level}\u00a0: moins de 1\u00a0% sur 10 ans",
+        estimate: "{level}\u00a0: {amount} sur 10 ans",
+        aboutPercent: "environ {number}\u00a0%",
+        underOnePercent: "moins de 1\u00a0%",
+        you: "Vous\u00a0: {amount}",
+        lowRange: "moins de 10\u00a0%",
+        mediumRange: "10–20\u00a0%",
+        highRange: "20\u00a0% +",
+        scaleLabel: "Échelle de faible à élevé. Vous êtes ici\u00a0: {result}",
+        whyTitle: "Pourquoi ce chiffre?",
+        whyText: "Il ne vient pas seulement de vos quatre réponses. La formule utilise aussi votre âge, votre sexe, le chiffre du haut de votre tension artérielle et votre IMC. Même si vous répondez Non à toutes les questions, ces éléments peuvent augmenter le chiffre.",
+        whyAge: "L'âge compte beaucoup. Avec les mêmes réponses et les mêmes autres valeurs, le résultat à {age} ans serait {amount}.",
+        confirm: "Veuillez confirmer votre risque avec votre professionnel de la santé.",
         estimateNote: "Ceci est une estimation, pas un diagnostic. Elle peut être plus élevée que votre risque réel. Elle peut être une bonne façon d'amorcer une conversation avec votre professionnel de la santé.",
         estimateOld: "Cette estimation utilise une ancienne mesure de la tension artérielle. Elle pourrait donc ne pas correspondre à votre santé d'aujourd'hui.",
 
@@ -703,16 +754,17 @@
       return used.some(function (name) { return record[name] && record[name].status === "failed"; });
     }
 
-    // Draws the greeting and the short line about the patient.
+    // Draws the greeting and the patient's facts. Each value has its label.
     function renderHome() {
       var firstName = getFirstName();
       byId("hello").textContent = firstName ? t("helloName", { name: firstName }) : t("hello");
-      byId("identity").textContent = [
-        shortValue("age", ageText()),
-        shortValue("sex", sexText()),
-        shortValue("height", measureText(record.height, "cm")),
-        shortValue("weight", measureText(record.weight, "kg"))
-      ].join(" | ");
+      var list = byId("identity");
+      list.textContent = "";
+      addFact(list, "name", nameText());
+      addFact(list, "age", ageText());
+      addFact(list, "sex", sexText());
+      addFact(list, "height", measureText(record.height, "cm"));
+      addFact(list, "weight", measureText(record.weight, "kg"));
     }
 
     // Draws the blood pressure section: reading, date, message and flags.
@@ -774,7 +826,7 @@
         problems.forEach(function (problem) { addText(box, "p", problem); });
         return;
       }
-      var percent = calculateRisk({
+      var person = {
         sex: record.patient.data.gender,
         age: getAge(),
         bmi: bmi.value,
@@ -782,14 +834,47 @@
         medicine: answers.medicine,
         smoke: answers.smoke,
         diabetes: answers.diabetes
-      });
-      var rounded = roundRisk(percent);
-      addText(box, "p", t(rounded === 0 ? "estimateTiny" : "estimate", {
-        level: t(getRiskLevel(percent)),
-        number: formatNumber(rounded)
-      }), "result");
-      addText(box, "p", t("estimateNote"));
+      };
+      var percent = calculateRisk(person);
+      var result = t("estimate", { level: t(getRiskLevel(percent)), amount: percentText(percent) });
+      addText(box, "p", result, "result");
+      drawScale(box, percent, result);
+      addText(box, "p", t("estimateNote") + " " + t("confirm"));
       if (isBefore(pressure.data.date, oneYearAgo())) addText(box, "p", t("estimateOld"));
+
+      addText(box, "h3", t("whyTitle"));
+      addText(box, "p", t("whyText"));
+      // To show how much age counts, use the same formula 20 years younger.
+      // The formula starts at age 30, so this needs an age of 50 or more.
+      if (person.age >= 50) {
+        var youngerAge = person.age - 20;
+        var younger = calculateRisk(Object.assign({}, person, { age: youngerAge }));
+        addText(box, "p", t("whyAge", { age: youngerAge, amount: percentText(younger) }));
+      }
+    }
+
+    // Draws the scale: three zones (Low, Medium, High) and an arrow for the
+    // patient. The scale goes from 0% to 40%. Above 40%, the arrow stays at the end.
+    function drawScale(box, percent, result) {
+      var place = Math.min(percent, 40) / 40 * 100;
+      var scale = addText(box, "div", "", "scale");
+      scale.setAttribute("role", "img");
+      scale.setAttribute("aria-label", t("scaleLabel", { result: result }));
+      var track = addText(scale, "div", "", "scale-track");
+      var you = addText(track, "div", t("you", { amount: percentText(percent) }), "scale-you");
+      // Moves the words with the arrow, but keeps them inside the box.
+      you.style.left = place + "%";
+      you.style.transform = "translateX(-" + place + "%)";
+      var arrow = addText(track, "div", "", "scale-arrow");
+      arrow.style.left = place + "%";
+      var bars = addText(track, "div", "", "scale-row");
+      var labels = addText(track, "div", "", "scale-row");
+      ["low", "medium", "high"].forEach(function (level) {
+        addText(bars, "div", "", "scale-bar scale-" + level);
+        var label = addText(labels, "div", "", "scale-label");
+        addText(label, "strong", t(level));
+        addText(label, "div", t(level + "Range"));
+      });
     }
 
     // Draws the sharing section: what is shared, what is missing, and the code.
@@ -1018,10 +1103,17 @@
       return node;
     }
 
-    // Shows a value alone, or with its label if it is not recorded or not loaded.
-    function shortValue(key, text) {
-      if (!text) return labelled(key, t("notRecorded"));
-      return text === t("notLoaded") ? labelled(key, text) : text;
+    // Adds one line with a bold label and its value, for example "Age: 70 years".
+    function addFact(list, key, value) {
+      var line = addText(list, "li", "");
+      addText(line, "strong", labelled(key, ""));
+      line.append(value || t("notRecorded"));
+    }
+
+    // Writes a risk percent in words, for example "about 11%".
+    function percentText(percent) {
+      var rounded = roundRisk(percent);
+      return rounded === 0 ? t("underOnePercent") : t("aboutPercent", { number: formatNumber(rounded) });
     }
 
     // Says why a value is absent: the request failed, or nothing was found.
@@ -1051,11 +1143,22 @@
       return part.data ? Math.round(part.data.value) + " " + unit : "";
     }
 
+    // Finds the patient's official name, or the first name in the list.
+    function getName() {
+      var names = (record.patient.data && record.patient.data.name) || [];
+      return names.filter(function (item) { return item.use === "official"; })[0] || names[0] || {};
+    }
+
     // Finds the patient's first name. Gives "" if there is none.
     function getFirstName() {
-      var names = (record.patient.data && record.patient.data.name) || [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      return (name && name.given && name.given[0]) || "";
+      return (getName().given || [])[0] || "";
+    }
+
+    // Writes the patient's full name. Gives "" if it is not recorded.
+    function nameText() {
+      if (record.patient.status === "failed") return t("notLoaded");
+      var name = getName();
+      return name.text || (name.given || []).concat(name.family || []).join(" ");
     }
 
     // Writes the two blood pressure numbers, for example "134/84".
