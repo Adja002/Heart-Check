@@ -3,16 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | Heart Check</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    body { margin: 0; padding: 1rem; background: #FAF6F1; color: #3B302A; font-family: system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.55; }
+    main { max-width: 36rem; margin: 0 auto; }
+    .card { background: #FFFFFF; border: 1px solid #E3D5C7; border-radius: 1rem; padding: 1.5rem; }
+    h1 { font-size: 1.5rem; margin-top: 0; }
+    a { color: #7A5545; }
+    .small { color: #6B5A50; font-size: 0.95rem; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <!-- This page is only shown for a moment, so it uses both languages at once. -->
+    <div class="card">
+      <h1 id="title">Starting sign-in…<br><span lang="fr">Connexion en cours…</span></h1>
+      <div id="intro">
+        <p>You are going to the practice sign-in page. After you sign in, you will come back to Heart Check.</p>
+        <p lang="fr">Vous allez à la page de connexion d'exercice. Après la connexion, vous reviendrez à Vérifiez votre cœur.</p>
+      </div>
+      <div id="problem" role="alert"></div>
+      <p><a href="./">Back / <span lang="fr">Retour</span></a></p>
+    </div>
+    <p class="small">This is a student project that uses practice data. Please don't enter real health information.</p>
+    <p class="small" lang="fr">Ce projet étudiant utilise des données d'exercice. Veuillez ne pas entrer de vrais renseignements de santé.</p>
   </main>
   <script>
+    // The sign-in library writes the patient ID and part of the access token to
+    // the browser console. This turns those messages off, for privacy.
+    console.debug = function () {};
+
     // Patient standalone against the SMART Health IT R4 sandbox.
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
@@ -29,21 +50,31 @@
       + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
       + "/fhir";
 
+    // Shows a message in both languages if sign-in cannot start.
+    function showProblem() {
+      document.getElementById("title").textContent = "Sign-in / Connexion";
+      document.getElementById("intro").hidden = true;
+      var english = document.createElement("p");
+      english.textContent = "We couldn't start sign-in. Please go back and try again.";
+      var french = document.createElement("p");
+      french.lang = "fr";
+      french.textContent = "Nous n'avons pas pu démarrer la connexion. Veuillez revenir en arrière et réessayer.";
+      document.getElementById("problem").append(english, french);
+    }
+
     // authorize() redirects the browser. Code after it does not run
     // unless the sandbox cannot be reached.
     FHIR.oauth2.authorize({
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
+      // Only what Heart Check needs: which patient was chosen at sign-in,
+      // that Patient record, and their Observations. Read only.
+      scope: "launch/patient patient/Patient.read patient/Observation.read",
       // Must be this app's index.html. fhir-client turns the relative URL
       // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
       iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
-    });
+    }).catch(showProblem);
   </script>
 </body>
 </html>
