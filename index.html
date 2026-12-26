@@ -23,8 +23,9 @@
     .reading { font-size: 2.75rem; font-weight: 700; line-height: 1.2; margin: 0; }
     .reading span { font-size: 1.25rem; font-weight: 400; white-space: nowrap; }
     .result { font-size: 1.4rem; font-weight: 700; margin: 0 0 0.5rem; }
-    .facts { list-style: none; margin: 0; padding: 0; }
-    .facts li { padding: 0.2rem 0; }
+    .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1.25rem; margin: 0; }
+    .facts dt { color: #6B5A50; font-size: 0.9rem; }
+    .facts dd { margin: 0; font-weight: 600; }
     .scale { margin: 1.25rem 0; }
     .scale-you { position: relative; width: max-content; font-weight: 700; }
     .scale-arrow { position: relative; width: 0; margin-left: -8px; border: 8px solid transparent; border-top-color: #3B302A; border-bottom: 0; }
@@ -70,12 +71,7 @@
 
       <section id="signed-out" class="card" hidden>
         <h2 tabindex="-1" data-text="tagline"></h2>
-        <p data-text="aboutIntro"></p>
-        <ul>
-          <li data-text="aboutPressure"></li>
-          <li data-text="aboutRisk"></li>
-          <li data-text="aboutShare"></li>
-        </ul>
+        <p data-text="about"></p>
         <p class="small" data-text="aboutLimits"></p>
         <p id="sign-in-error" role="alert"></p>
         <a class="button" href="./launch.html" data-text="signIn"></a>
@@ -89,7 +85,7 @@
       <section id="home" hidden>
         <div class="card">
           <h2 id="hello" tabindex="-1"></h2>
-          <ul id="identity" class="facts"></ul>
+          <dl id="identity" class="facts"></dl>
         </div>
         <div class="card">
           <h2 data-text="question"></h2>
@@ -171,11 +167,8 @@
       en: {
         appName: "Heart Check",
         tagline: "Be ready for your next appointment.",
-        aboutIntro: "Heart Check helps adults in Canada prepare to talk to their healthcare provider. After you sign in, you can:",
-        aboutPressure: "See your latest blood pressure and compare it with Canada's 2025 cutoff",
-        aboutRisk: "Estimate your heart and stroke risk over 10 years, if you are 30 to 74",
-        aboutShare: "Share a short summary with your provider, using a QR code",
-        aboutLimits: "Heart Check does not diagnose, recommend treatment or replace a healthcare provider.",
+        about: "See your latest blood pressure, estimate your heart and stroke risk, and share your measurements with your healthcare provider.",
+        aboutLimits: "It does not give a diagnosis or replace your healthcare provider.",
         signIn: "Sign in",
         signOut: "Sign out",
         signInError: "Sign-in did not work. Please try again.",
@@ -275,11 +268,8 @@
       fr: {
         appName: "Vérifiez votre cœur",
         tagline: "Préparez votre prochain rendez-vous.",
-        aboutIntro: "Vérifiez votre cœur aide les adultes au Canada à se préparer à parler à leur professionnel de la santé. Après la connexion, vous pouvez\u00a0:",
-        aboutPressure: "Voir votre plus récente mesure de tension artérielle et la comparer au seuil canadien de 2025",
-        aboutRisk: "Estimer votre risque de maladie du cœur et d'AVC sur 10 ans, si vous avez de 30 à 74 ans",
-        aboutShare: "Partager un court sommaire avec votre professionnel de la santé, à l'aide d'un code QR",
-        aboutLimits: "Vérifiez votre cœur ne pose pas de diagnostic, ne recommande pas de traitement et ne remplace pas un professionnel de la santé.",
+        about: "Voyez votre plus récente mesure de tension artérielle, estimez votre risque de maladie du cœur et d'AVC, et partagez vos mesures avec votre professionnel de la santé.",
+        aboutLimits: "L'application ne pose pas de diagnostic et ne remplace pas votre professionnel de la santé.",
         signIn: "Se connecter",
         signOut: "Se déconnecter",
         signInError: "La connexion n'a pas fonctionné. Veuillez réessayer.",
@@ -1103,11 +1093,12 @@
       return node;
     }
 
-    // Adds one line with a bold label and its value, for example "Age: 70 years".
+    // Adds one fact: a small label, such as "Age", with its value under it.
+    // The facts sit side by side on one line. On a small phone they can wrap.
     function addFact(list, key, value) {
-      var line = addText(list, "li", "");
-      addText(line, "strong", labelled(key, ""));
-      line.append(value || t("notRecorded"));
+      var fact = addText(list, "div", "");
+      addText(fact, "dt", t(key));
+      addText(fact, "dd", value || t("notRecorded"));
     }
 
     // Writes a risk percent in words, for example "about 11%".
