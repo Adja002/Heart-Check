@@ -7,7 +7,7 @@ Heart Check helps adults in Canada prepare to talk to their healthcare provider 
 
 It does not diagnose, recommend treatment or replace a healthcare provider.
 
-This is a demo version, built for the HL7 "Break the Code" program. All the patients are synthetic (computer-made), not real people. Please don't enter real health information.
+This is a demo version, built for the HL7 "Break the Code" program. All the patients are synthetic (computer-made), not real people. 
 
 ## What the app does
 
