@@ -140,7 +140,7 @@ The `fhirclient` library handles these steps:
 | Launch and connect | Standalone SMART launch with the SMART Health IT R4 sandbox |
 | Retrieve relevant FHIR data | Patient, and Observations for blood pressure, height, weight and BMI, only for the patient chosen at sign-in |
 | Do something with the data | Compares blood pressure with 130/80, estimates risk and shows it on a scale |
-| Change the starter app | See "What I added to the starter app, and why" |
+| Change the starter app | Read the section above titled "What I added to the starter app, and why" |
 | Present information accurately | Shows units and dates. A missing value shows "Not recorded" or "not found". "Not found" and "could not load" are different messages. It never guesses a missing value. |
 | Sharing (Kill the Clipboard) | Encrypted Heart Check summary, SMART Health Link and QR code |
 
