@@ -188,8 +188,6 @@ Designed with HIPAA, HITECH and PHIPA privacy principles in mind. Not certified 
 2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
 3. Wait for the page to publish, then open `https://<owner>.github.io/<repo>/`.
 
-The repository name is part of the address. If the repository is renamed, the address changes too, and the old address shows a 404 page.
-
 ## Sources
 
 - Hypertension Canada guideline, CMAJ, 2025: https://www.cmaj.ca/content/197/20/E549
