@@ -11,7 +11,6 @@
     .card { background: #FFFFFF; border: 1px solid #E3D5C7; border-radius: 1rem; padding: 1.5rem; }
     h1 { font-size: 1.5rem; margin-top: 0; }
     a { color: #7A5545; }
-    .small { color: #6B5A50; font-size: 0.95rem; }
   </style>
 </head>
 <body>
@@ -26,8 +25,6 @@
       <div id="problem" role="alert"></div>
       <p><a href="./">Back / <span lang="fr">Retour</span></a></p>
     </div>
-    <p class="small">Demo version, for testing only. Please don't enter real health information.</p>
-    <p class="small" lang="fr">Version de démonstration, pour des tests seulement. Veuillez ne pas entrer de vrais renseignements de santé.</p>
   </main>
   <script>
     // The sign-in library writes the patient ID and part of the access token to
@@ -35,10 +32,6 @@
     console.debug = function () {};
 
     // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
