@@ -7,9 +7,32 @@ Heart Check helps adults in Canada prepare to talk to their healthcare provider 
 
 It does not diagnose, recommend treatment or replace a healthcare provider.
 
-This is a demo version, built for the HL7 "Break the Code" program. All the patients are synthetic (computer-made), not real people. 
+This is a demo version, built for the HL7 "Break the Code" program. All the patients are synthetic (computer-made), not real people.
 
-## What the app does
+## Launch instructions
+
+- **First page to open:** https://adja002.github.io/Heart-Check/
+- **Sandbox:** SMART Health IT, FHIR R4 (https://launch.smarthealthit.org)
+- **Launch mode:** standalone patient launch. You do not need to open the SMART Launcher.
+- **Settings to enter:** none. The settings are already in `launch.html`. Test users are in the list and the password is already filled in.
+
+**Steps**
+
+1. Press **Sign in**. Choose a user, press **Login**, then **Approve**. The sandbox is public, so its users and their values can change. Some users have no measurements, and the app then says that nothing was found.
+2. **A successful launch** brings you back to the app. You see "Hello" with the patient's first name, their basic information and three buttons.
+3. Press **See my blood pressure**. You see the latest reading, its date and a message based on the result: below the cutoff, at or above the cutoff, or very high. If the reading was taken before the cutoff changed in May 2025, a note also tells you.
+4. Press **Back**, then **Estimate my heart and stroke risk**. Answer the four questions (all are required) and press **See my estimate**. You see the estimated risk on a scale. If the user is not between 30 and 74 years old, the app explains why it can't give an estimate.
+5. Press **Back**, then **Share with my provider**. Press **Create my QR code**. Scan it with a phone, or copy the link and open it in a new tab, to see what the provider sees.
+6. Press **EN** or **FR** at any time to change the language.
+7. Go back to the home page and press **Sign out**.
+
+## Requirement 1: Working app and clear purpose
+
+**Who it is for:** adults in Canada who want to understand their blood pressure and prepare for an appointment.
+
+**The problem:** the cutoff for high blood pressure changed in May 2025, and many patients may not know what their reading means today.
+
+**What the patient can do:**
 
 1. **See my blood pressure** shows the latest complete reading and compares it with 130/80.
 2. **Estimate my heart and stroke risk** asks four questions and gives an approximate 10-year risk, for ages 30 to 74.
@@ -17,20 +40,7 @@ This is a demo version, built for the HL7 "Break the Code" program. All the pati
 
 The app works in English and French.
 
-## Test
-
-**Page to open:** https://adja002.github.io/Heart-Check/ (the **Sign in** button opens `launch.html`)
-
-**Sandbox:** SMART Health IT, FHIR R4. Test users are already available and the password is already filled in, so you only need to choose a user.
-
-1. Press **Sign in**. Choose any user, press **Login**, then **Approve**.
-2. Press **See my blood pressure**. You see the latest reading, its date and a message based on the result: below the cutoff, at or above the cutoff, or very high. If the reading was taken before the cutoff changed in May 2025, a note also tells you.
-3. Press **Back**, then **Estimate my heart and stroke risk**. Answer the four questions (all are required) and press **See my estimate**. You see your estimated risk on a scale. If the user is not between 30 and 74 years old, the app explains why it can't give an estimate.
-4. Press **Back**, then **Share with my provider**. Press **Create my QR code** and scan it with a phone.
-5. Press **EN** or **FR** at any time to change the language.
-6. Go back to the home page and press **Sign out**.
-
-## What I added to the starter app, and why
+### What I added to the starter app, and why
 
 | Feature | Why I added it | How it affects the app |
 | --- | --- | --- |
@@ -41,19 +51,9 @@ The app works in English and French.
 | Clear messages for missing data | "Not found" and "could not load" do not mean the same thing | The patient knows if a value is not in the record, or if they should try again |
 | English and French | Both are official languages in Canada | One button changes all the app's own text, and the answers stay |
 
-## Scopes (permissions)
+## Requirement 2: FHIR data retrieval and use
 
-The app only reads data. It asks for three permissions:
-
-| Scope | Why it is needed |
-| --- | --- |
-| `launch/patient` | Tells the app which patient was chosen at sign-in |
-| `patient/Patient.read` | Name, birth date and sex |
-| `patient/Observation.read` | Blood pressure, height, weight and BMI |
-
-## FHIR requests
-
-After sign-in, the app reads two resources, Patient and Observation, only for the selected patient. `{id}` is the patient ID that comes with the access token. It is never written in the code.
+The app connects to the SMART Health IT R4 sandbox. After sign-in, `index.html` reads two FHIR resources, Patient and Observation, only for the selected patient. `{id}` is the patient ID that comes with the access token. It is never written in the code.
 
 ```http
 GET Patient/{id}
@@ -72,9 +72,37 @@ GET Observation?patient={id}&code=http://loinc.org|39156-5&_sort=-date&_count=50
 
 Access to the patient's record is **read only**. The app never creates, changes or deletes anything on the FHIR server.
 
-**Missing data:** if a value is missing, the home page shows "Not recorded", and the other pages say that it was not found. If a request fails, the app says "We couldn't load this information. Please try again."
+**How the resources relate:** each Observation has a `subject` that points to the Patient. The app searches Observations with the patient ID, so it gets only that patient's measurements.
 
-## Sequence diagram
+**Code to look at in `index.html`:** `loadRecord()` starts the requests, `requestLatest()` asks for one kind of Observation and keeps the newest usable one, `readBloodPressure()` reads both numbers from the same Observation, `isAtOrAbove()` compares them with 130/80, and `calculateRisk()` makes the estimate.
+
+## Requirement 3: SMART workflow and settings
+
+The app uses the `fhirclient` JavaScript library, version 3.0.1. It completes the SMART authorization code flow with PKCE.
+
+### Settings
+
+| Setting | Where | What it does |
+| --- | --- | --- |
+| Launch type | `launch.html` | Standalone launch: the patient opens the app directly, not from inside a health record system. The app already has the server address, and the patient is chosen at sign-in (`launch/patient`). In an EHR launch, the health record system would open the app and give it both. |
+| `iss` | `launch.html` | The base address of the FHIR server: `https://launch.smarthealthit.org/v/r4/sim/.../fhir`. The middle part holds the sandbox settings, which `launch.html` fills in. The library reads `/.well-known/smart-configuration` there to find the sign-in and token addresses. |
+| `clientId` | `launch.html` | The public name of the app. It is not a password. A client secret is private, so a browser app like this one cannot keep one and does not use one. An access token is a temporary key, given after sign-in. |
+| `scope` | `launch.html` | The permissions the app asks for. The server can give fewer. If a request is refused, the app says it could not load that information. |
+| `redirectUri` | `launch.html` | The page the patient returns to: `index.html`. On a real server it must match the address registered for the app, so that the sign-in code is not sent to another site. |
+| `FHIR.oauth2.authorize()` | `launch.html` | Starts sign-in by sending the browser to the authorization server. |
+| `FHIR.oauth2.ready()` | `index.html` | Runs when the patient returns. It exchanges the code for an access token and gives a FHIR client, which makes the requests. If the page is reloaded, it uses the token it already has. |
+
+### Scopes (permissions)
+
+| Scope | Why it is needed |
+| --- | --- |
+| `launch/patient` | Tells the app which patient was chosen at sign-in |
+| `patient/Patient.read` | Name, birth date and sex |
+| `patient/Observation.read` | Blood pressure, height, weight and BMI |
+
+The server can grant fewer scopes than the app asks for.
+
+### Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -108,7 +136,7 @@ sequenceDiagram
 ```
 
 <details>
-<summary><strong>How sign-in works: SMART settings, PKCE and access token</strong></summary>
+<summary><strong>How sign-in works: authorization code, PKCE and access token</strong></summary>
 
 The `fhirclient` library handles these steps:
 
@@ -120,36 +148,18 @@ The `fhirclient` library handles these steps:
 
 **How long access lasts:** the sandbox token lasts one hour. The library keeps it in the browser's session storage, so the patient stays signed in if they reload the page. The app does not ask for longer access (`offline_access`), so after one hour the patient signs in again. **Sign out** deletes the token from the browser.
 
-| Setting | Where | What it does |
-| --- | --- | --- |
-| Launch type | `launch.html` | Standalone launch: the patient opens the app directly, not from inside a health record system. The app already has the server address, and the patient is chosen at sign-in (`launch/patient`). |
-| `iss` | `launch.html` | The base address of the FHIR server: `https://launch.smarthealthit.org/v/r4/sim/.../fhir`. The middle part holds the sandbox settings, which `launch.html` fills in. The library reads `/.well-known/smart-configuration` there to find the sign-in and token addresses. |
-| `clientId` | `launch.html` | The public name of the app. It is not a password. A client secret is private, so a browser app like this one cannot keep one and does not use one. An access token is a temporary key, given after sign-in. |
-| `scope` | `launch.html` | The permissions the app asks for. The server can give fewer. If a request is refused, the app says it could not load that information. |
-| `redirectUri` | `launch.html` | The page the patient returns to: `index.html`. On a real server it must match the address registered for the app, so that the sign-in code is not sent to another site. |
-| `FHIR.oauth2.authorize()` | `launch.html` | Starts sign-in by sending the browser to the authorization server. |
-| `FHIR.oauth2.ready()` | `index.html` | Runs when the patient returns. It exchanges the code for an access token and gives a FHIR client, which makes the requests. |
-
 </details>
 
-<details>
-<summary><strong>Program requirements</strong></summary>
+## Requirement 4: Accurate and understandable information
 
-| Requirement | How Heart Check meets it |
-| --- | --- |
-| Launch and connect | Standalone SMART launch with the SMART Health IT R4 sandbox |
-| Retrieve relevant FHIR data | Patient, and Observations for blood pressure, height, weight and BMI, only for the patient chosen at sign-in |
-| Do something with the data | Compares blood pressure with 130/80, estimates risk and shows it on a scale |
-| Change the starter app | Read the section above titled "What I added to the starter app, and why" |
-| Present information accurately | Shows units and dates. A missing value shows "Not recorded" or "not found". "Not found" and "could not load" are different messages. It never guesses a missing value. |
-| Sharing (Kill the Clipboard) | Encrypted Heart Check summary, SMART Health Link and QR code |
+- Each reading is shown with its unit and date, and a message in plain words.
+- **Missing value:** the home page shows "Not recorded", and the other pages say that it was not found. The app never guesses a value, and it never says that a missing value is normal.
+- **Failed request:** the app says "We couldn't load this information. Please try again." This is not the same as "not found".
+- **Incomplete reading:** if one of the two blood pressure numbers is missing, the reading is not used.
+- One reading is not a diagnosis, and an old reading may not match the patient's health today.
+- The 130/80 cutoff is for adults aged 18 and older. It is not for people who are pregnant or trying to become pregnant. The app does not know if a patient is pregnant, so it shows this as a note. If the patient is under 18, the app does not compare the reading with 130/80.
 
-</details>
-
-<details>
-<summary><strong>More information: risk formula, privacy and limits</strong></summary>
-
-### Risk formula
+### Risk estimate and its limits
 
 The estimate uses the Framingham general cardiovascular risk formula, office-based version with BMI. It uses age, sex, BMI, the top blood pressure number, blood pressure medicine, smoking and diabetes. Race is not part of this formula.
 
@@ -159,28 +169,43 @@ The estimate uses the Framingham general cardiovascular risk formula, office-bas
 | Medium | 10% to under 20% |
 | High | 20% or more |
 
-### Privacy
-
-Designed with HIPAA, HITECH and PHIPA privacy principles in mind. Not certified or approved for real patient data.
-
-- The risk is calculated in the browser. The answers are not sent, saved or shared.
-- The answers are cleared when the patient signs out.
-- The sign-in library (`fhirclient`) keeps the access token and patient ID in the browser's session storage. Signing out clears them. The app also remembers the chosen language there.
-- The QR code link contains the key. Anyone who has the link can open the summary.
-
-### Limits
-
-- Use test data only.
-- The app does not diagnose. One reading is not a diagnosis.
-- The 130/80 cutoff is for adults aged 18 and older. It is not for people who are pregnant or trying to become pregnant. The app does not know if a patient is pregnant, so it shows this as a note.
-- If the patient is under 18, the app shows the reading but does not compare it with 130/80.
 - The estimate may be higher than the real risk.
-- The estimate is only for ages 30 to 74, and only for people without heart or blood vessel disease.
+- It is only for ages 30 to 74, and only for people without heart or blood vessel disease.
 - The formula only has versions for male and female.
-- An old reading may not match the patient's health today.
+
+## Requirement 5: Responsible development
+
+**Synthetic data:** the app uses only synthetic patients from the SMART Health IT sandbox. Use test data only.
+
+**Secret protection:**
+
+- There is no password, access token or client secret in this repository. The client ID (`my_web_app`) is public. A browser app cannot keep a secret, so the app does not use a client secret.
+- The patient types their password on the sandbox page and the app never sees it.
+- The sign-in library keeps the access token and patient ID in the browser's session storage and signing out clears them. The app also remembers the chosen language there.
+
+**Privacy:** designed with HIPAA, HITECH and PHIPA privacy principles in mind. Not certified or approved for real patient data.
+
+- The app asks only for the data it needs, and only to read it.
+- The risk is calculated in the browser. The answers are not sent, saved or shared, and they are cleared when the patient signs out.
+
+**What the app cannot do:**
+
+- It does not diagnose or recommend treatment.
+- It works only with the SMART Health IT sandbox, not with a real health record system.
+- It cannot add or correct information in the patient's record.
+- It shows only the latest reading, not the changes over time.
 - Sharing depends on a public demo server and a public viewer. They may stop working.
 
-</details>
+## Requirement 6: "Kill the Clipboard" feature
+
+- **What it shares:** the patient's name, birth date and sex, and their latest blood pressure, height and weight. BMI is included only if the app used it. The four answers and the risk estimate are not shared.
+- **How it works:** the app builds a small FHIR document, encrypts it in the browser and stores the encrypted copy on a public demo server. It then creates a SMART Health Link and shows it as a QR code. The key is only in the link, so the server cannot read the summary.
+- **What the provider sees:** scanning the code, or opening the link, shows the patient and the measurements in a public viewer.
+- **How it reduces repeated entry:** the patient does not need to remember these measurements or write them again on a paper form.
+- **What works now:** creating the summary, the link and the QR code, and opening them in the viewer.
+- **Planned improvements:** a link that expires, and a secure health server in place of the public demo server. Today, anyone who has the link can open the summary.
+
+The summary is a small Heart Check document. It is not a full International Patient Summary (IPS).
 
 ## Publish on GitHub Pages
 
