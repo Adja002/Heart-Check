@@ -3,7 +3,7 @@
 **App:** https://adja002.github.io/Heart-Check/<br>
 **Repository:** https://github.com/Adja002/Heart-Check
 
-Heart Check helps adults in Canada prepare to talk to their healthcare provider by comparing their latest blood pressure with the 2025 Canadian cutoff and estimating their heart and stroke risk. In May 2025, the cutoff for high blood pressure became 130/80 mm Hg, so a reading that was below the old cutoff may be at or above the new one, and the patient may not know.
+Heart Check helps adults in Canada prepare to talk to their healthcare provider by comparing their latest blood pressure with the 2025 Canadian cutoff and estimating their heart and stroke risk. In May 2025, the cutoff for high blood pressure became 130/80 mm Hg (previously 140/90 mm Hg), so a reading that was below the old cutoff may be at or above the new one, and the patient may not know.
 
 It does not diagnose, recommend treatment or replace a healthcare provider.
 
